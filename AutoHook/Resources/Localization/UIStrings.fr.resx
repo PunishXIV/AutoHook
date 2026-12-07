@@ -759,6 +759,9 @@ Si vous voulez avoir une Pêche au vif automatique qui est spécifique à un cer
   <data name="Quit_Fishing" xml:space="preserve">
     <value>Quitter la pêche</value>
   </data>
+  <data name="Hard_Quit_Reenable" xml:space="preserve">
+    <value>Réactiver</value>
+  </data>
   <data name="Quit_Action_HelpText" xml:space="preserve">
     <value>L'action de fermeture sera utilisée et arrêtera complètement la pêche</value>
   </data>
@@ -1255,6 +1258,9 @@ Vous pouvez également utiliser la commande /ahstart pour commencer. Essayez de 
   <data name="CancelAttempt" xml:space="preserve">
     <value>Annuler le ferrage si la limite de stack est atteinte sans succès.</value>
   </data>
+  <data name="ForceAttemptLimit" xml:space="preserve">
+    <value>Forcer la limite de tentative</value>
+  </data>
   <data name="OnlyCastLarge" xml:space="preserve">
     <value>Utiliser uniquement lorsque "Patience"/"Pêche au gros" est actif</value>
   </data>
@@ -1398,5 +1404,11 @@ Vous pouvez également utiliser la commande /ahstart pour commencer. Essayez de 
   </data>
   <data name="ClickToToggle" xml:space="preserve">
     <value>Cliquez pour activer/désactiver</value>
+  </data>
+  <data name="MakeACopy" xml:space="preserve">
+    <value>Créer une copie</value>
+  </data>
+  <data name="Conditions" xml:space="preserve">
+    <value>Conditions</value>
   </data>
 </root>
