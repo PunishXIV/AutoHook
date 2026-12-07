@@ -2247,6 +2247,12 @@ You may also use the command /ahstart to start. Try making a macro with it!</val
   <data name="OceanTrip_ReasonPluginDisabled" xml:space="preserve">
     <value>AutoHook is disabled</value>
   </data>
+  <data name="OceanTrip_Requires" xml:space="preserve">
+    <value>Requires</value>
+  </data>
+  <data name="OceanTrip_RequiresQuest" xml:space="preserve">
+    <value>Requires {0}</value>
+  </data>
   <data name="Conditions_PluginOffWarning" xml:space="preserve">
     <value>AutoHook is off, so conditions aren't being evaluated. Their validity will be out of date until it's turned back on.</value>
   </data>

@@ -40,6 +40,12 @@ public static class OceanTripUi {
             return;
         }
 
+        if (Cfg.FullAuto && OceanTripDependencies.FullAutoMissing is { Count: > 0 } missing) {
+            StatusIcon(FontAwesomeIcon.ExclamationTriangle, ImGuiColors.DalamudOrange);
+            ImGui.TextColored(ImGuiColors.DalamudOrange, string.Format(UIStrings.OceanTrip_PluginNotLoaded, string.Join(", ", missing)));
+            return;
+        }
+
         var now = Framework.GetServerTime();
         if (Cfg.FullAuto && OceanPresetReadiness.ForFilteredRoutes(now) is { Ready: false } readiness) {
             StatusIcon(FontAwesomeIcon.ExclamationTriangle, ImGuiColors.DalamudOrange);
@@ -102,7 +108,10 @@ public static class OceanTripUi {
     // Settings > Ocean Fishing > Auto Ocean Fish > Voyages
     public static void DrawVoyageSettings() {
         using var id = ImRaii.PushId("OceanTripSettings");
-        DrawUtil.DrawCheckboxTree(UIStrings.OceanTrip_GoAutomatically, ref Cfg.FullAuto, DrawWhen, UIStrings.FullAutoHelpText);
+        DrawUtil.DrawCheckboxTree(UIStrings.OceanTrip_GoAutomatically, ref Cfg.FullAuto, DrawWhen, UIStrings.FullAutoHelpText, drawLabelExtras: () => {
+            if (!OceanTripDependencies.Vnavmesh.Loaded)
+                DrawPluginState(OceanTripDependencies.Vnavmesh.Name, false);
+        });
         DrawUtil.DrawTreeNodeEx(UIStrings.OceanTrip_Preparation, DrawPreparation);
         DrawUtil.DrawTreeNodeEx(UIStrings.OceanTrip_During, DrawOnBoard);
         DrawUtil.DrawTreeNodeEx(UIStrings.OceanTrip_After, DrawAfter);
@@ -113,6 +122,8 @@ public static class OceanTripUi {
     #region When
 
     private static void DrawWhen() {
+        DrawRequirements();
+
         DrawUtil.Branch();
         ImGui.Text(UIStrings.OceanTrip_Leave);
         ImGui.SameLine();
@@ -152,6 +163,19 @@ public static class OceanTripUi {
             DrawSafePoint(UIStrings.OceanTrip_AnySanctuary, OceanTripSafePoint.Sanctuary);
             DrawUtil.DrawTreeNodeEx(UIStrings.OceanTrip_AutoRetainer, DrawAutoRetainer, UIStrings.OceanTrip_AutoRetainerHelp);
         }
+    }
+
+    private static void DrawRequirements() {
+        var dep = OceanTripDependencies.Vnavmesh;
+        DrawUtil.Branch();
+        ImGui.AlignTextToFramePadding();
+        ImGui.Text(UIStrings.OceanTrip_Requires);
+        ImGui.SameLine();
+        var color = dep.Loaded ? ImGuiColors.ParsedGreen : ImGuiColors.DalamudOrange;
+        StatusIcon(dep.Loaded ? FontAwesomeIcon.Check : FontAwesomeIcon.ExclamationTriangle, color);
+        ImGui.TextColored(color, dep.Name);
+        if (!dep.Loaded)
+            ImGui.TooltipOnHover(string.Format(UIStrings.OceanTrip_PluginNotLoaded, dep.Name));
     }
 
     private static void DrawSafePoint(string label, OceanTripSafePoint flag, string help = "") {
@@ -292,6 +316,8 @@ public static class OceanTripUi {
                 }
                 ));
             }
+            if (Cfg.BuyScripBait && !OceanScripShop.IsUnlocked)
+                DrawQuestLocked(OceanScripShop.UnlockQuest);
         });
 
         DrawUtil.Branch();
@@ -333,7 +359,10 @@ public static class OceanTripUi {
             ImGui.TextColored(ImGuiColors.DalamudOrange, DesynthLockedText);
         }
 
-        DrawUtil.DrawCheckboxTree(UIStrings.OceanTrip_SpendScrips, ref Cfg.SpendScrips, DrawScripPurchases);
+        DrawUtil.DrawCheckboxTree(UIStrings.OceanTrip_SpendScrips, ref Cfg.SpendScrips, DrawScripPurchases, drawLabelExtras: () => {
+            if (Cfg.SpendScrips && !OceanScripShop.IsUnlocked)
+                DrawQuestLocked(OceanScripShop.UnlockQuest);
+        });
 
         DrawUtil.DrawTreeNodeEx(UIStrings.OceanTrip_Then, DrawSteps);
     }
@@ -356,6 +385,8 @@ public static class OceanTripUi {
 
         DrawUtil.Branch();
         DrawUtil.Checkbox(UIStrings.OceanTrip_ScripKeepAllaganTools, ref Cfg.ScripKeepCountsAllaganTools, UIStrings.OceanTrip_ScripKeepAllaganToolsHelp);
+        if (Cfg.ScripKeepCountsAllaganTools)
+            DrawPluginState(OceanTripDependencies.AllaganTools.Name, OceanTripDependencies.AllaganTools.Loaded);
 
         for (var i = 0; i < purchases.Count; i++) {
             using var id = ImRaii.PushId(i);
@@ -374,6 +405,11 @@ public static class OceanTripUi {
             }
             if (entry != null)
                 ImGui.TooltipOnHover($"{entry.Category}\n{entry.SubCategory}\n{entry.Cost} {CurrencyName(entry.CurrencySpecialId)}");
+            if (entry != null && OceanScripShop.IsUnlocked && !OceanScripShop.IsItemUnlocked(entry)) {
+                ImGui.SameLine();
+                StatusIcon(FontAwesomeIcon.Lock, ImGuiColors.DalamudOrange);
+                ImGui.TooltipOnHover(string.Format(UIStrings.OceanTrip_RequiresQuest, OceanScripShop.QuestName(entry.Quest)));
+            }
 
             ImGui.SameLine();
             ImGui.AlignTextToFramePadding();
@@ -582,6 +618,12 @@ public static class OceanTripUi {
         ImGui.SameLine();
         StatusIcon(FontAwesomeIcon.ExclamationTriangle, ImGuiColors.DalamudOrange);
         ImGui.TextColored(ImGuiColors.DalamudOrange, string.Format(UIStrings.OceanTrip_PluginNotLoaded, plugin));
+    }
+
+    private static void DrawQuestLocked(uint quest) {
+        ImGui.SameLine();
+        StatusIcon(FontAwesomeIcon.Lock, ImGuiColors.DalamudOrange);
+        ImGui.TextColored(ImGuiColors.DalamudOrange, string.Format(UIStrings.OceanTrip_RequiresQuest, OceanScripShop.QuestName(quest)));
     }
 
     private static string DesynthLockedText => LogMessage.TryGetRow(10197, out var row) ? row.Text.ToString() : "";

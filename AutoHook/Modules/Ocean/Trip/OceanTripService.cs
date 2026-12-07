@@ -42,7 +42,7 @@ public sealed class OceanTripService : IPluginService, IDisposable {
     public bool TryStart(OceanVoyage voyage, OceanTripSource source, System.Action? onFinished = null) {
         if (!CanStart(voyage, source, out var reason)) {
             // retrying every second won't make room, so automatic sources give up on this voyage
-            if (source is not (OceanTripSource.Manual or OceanTripSource.Alert) && (reason == UIStrings.OceanTrip_ReasonInventoryFull || reason == UIStrings.OceanTrip_ReasonInParty))
+            if (source is not (OceanTripSource.Manual or OceanTripSource.Alert) && (reason == UIStrings.OceanTrip_ReasonInventoryFull || reason == UIStrings.OceanTrip_ReasonInParty || OceanTripDependencies.Missing(source, OceanTripTask.CurrentOriginKind).Count > 0))
                 _handled.Add(voyage);
             LastMessage = string.Format(UIStrings.OceanTrip_NotStarted, reason);
             IChatGui.Get().PrintError(ChatPrefix + LastMessage);
@@ -75,6 +75,8 @@ public sealed class OceanTripService : IPluginService, IDisposable {
             reason = UIStrings.OceanTrip_ReasonPluginDisabled;
         else if (!Configuration.C.AutoOceanFish)
             reason = UIStrings.OceanTrip_ReasonAutoOceanFishDisabled;
+        else if (OceanTripDependencies.Missing(source, OceanTripTask.CurrentOriginKind) is { Count: > 0 } missing)
+            reason = string.Format(UIStrings.OceanTrip_PluginNotLoaded, string.Join(", ", missing));
         else if (Svc.Automation.Running)
             reason = string.Format(UIStrings.OceanTrip_ReasonAlreadyRunning, Svc.Automation.Name);
         else if (ICondition.Get()[ConditionFlag.BoundByDuty] && !OceanTripTask.InOceanFishing || InOtherDutyQueue || source != OceanTripSource.ArPostprocess && IsOccupied())
@@ -95,7 +97,8 @@ public sealed class OceanTripService : IPluginService, IDisposable {
             UpdateLogin(login);
             return;
         }
-        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || Svc.Automation.Running) // wait quietly instead of spamming can't start
+        // wait quietly instead of spamming can't start, the Ocean tab shows what's missing
+        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
             return;
 
         var now = Framework.GetServerTime();
@@ -294,7 +297,7 @@ public sealed class OceanTripService : IPluginService, IDisposable {
     #region AutoRetainer postprocess
 
     private void OnArCharacterAdditionalTask() {
-        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || !Cfg.SafePoints.HasFlag(OceanTripSafePoint.ArPostprocess) || !IsArCharacter || Svc.Automation.Running)
+        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || !Cfg.SafePoints.HasFlag(OceanTripSafePoint.ArPostprocess) || !IsArCharacter || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
             return;
 
         var now = Framework.GetServerTime();
@@ -319,4 +322,39 @@ public sealed class OceanTripService : IPluginService, IDisposable {
     #endregion
 
     public static string RouteName(uint routeId) => IKDRoute.TryGetRow(routeId, out var row) ? row.Name.ToString() : $"#{routeId}";
+}
+
+// other plugins a trip needs under the current settings
+public static class OceanTripDependencies {
+    public readonly record struct Dependency(string Name, bool Loaded);
+
+    public static Dependency Vnavmesh => new("vnavmesh", Svc.Interface.IsPluginLoaded("vnavmesh"));
+    public static Dependency Lifestream => new("Lifestream", LifestreamIPC.Get().Available);
+    public static Dependency AutoRetainer => new("AutoRetainer", AutoRetainerIPC.Get().Available);
+    public static Dependency AllaganTools => new("Allagan Tools", AllaganToolsIPC.Get().Available);
+
+    private static OceanTripConfig Cfg => Configuration.C.OceanTrip;
+
+    public static List<Dependency> Required(OceanTripSource source, OceanTripOriginKind? origin) {
+        var steps = Cfg.PostSteps.Select(s => s.Kind).ToHashSet();
+        var returnsByLifestream = steps.Contains(OceanTripStepKind.ReturnToOrigin) && (origin is { } kind
+            ? kind is OceanTripOriginKind.Inn or OceanTripOriginKind.Housing
+            : (Cfg.SafePoints & (OceanTripSafePoint.Inn | OceanTripSafePoint.Housing)) != 0);
+
+        var result = new List<Dependency> { Vnavmesh };
+        if (returnsByLifestream || steps.Contains(OceanTripStepKind.GoToInn) || steps.Contains(OceanTripStepKind.GoHome))
+            result.Add(Lifestream);
+        var arStartable = source == OceanTripSource.FullAuto && origin == null && (Cfg.SafePoints & (OceanTripSafePoint.ArMultiMode | OceanTripSafePoint.ArPostprocess)) != 0;
+        if (arStartable || steps.Contains(OceanTripStepKind.StartAutoRetainerMulti))
+            result.Add(AutoRetainer);
+        if (Cfg.SpendScrips && Cfg.ScripKeepCountsAllaganTools)
+            result.Add(AllaganTools);
+        return result;
+    }
+
+    public static List<string> Missing(OceanTripSource source, OceanTripOriginKind? origin)
+        => [.. Required(source, origin).Where(d => !d.Loaded).Select(d => d.Name)];
+
+    public static List<Dependency> FullAuto => Required(OceanTripSource.FullAuto, null);
+    public static List<string> FullAutoMissing => [.. FullAuto.Where(d => !d.Loaded).Select(d => d.Name)];
 }

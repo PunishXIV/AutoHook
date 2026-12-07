@@ -273,8 +273,15 @@ public sealed class OceanTripTask(OceanVoyage voyage, OceanTripSource source, Sy
         using var scope = BeginScope(nameof(BuyScripBait));
         if (InOceanFishing)
             return;
+        if (!OceanScripShop.IsUnlocked) {
+            Log($"Scrip exchange is locked behind {OceanScripShop.QuestName(OceanScripShop.UnlockQuest)}, not buying scrip bait");
+            return;
+        }
         var target = Math.Clamp(Cfg.ScripBaitCount, 1, 999);
-        var toBuy = OceanScripShop.BaitsFor(Voyage.RouteId).Select(id => (Id: id, Count: target - ItemCount(id))).Where(x => x.Count > 0).ToList();
+        var wanted = OceanScripShop.BaitsFor(Voyage.RouteId);
+        foreach (var locked in wanted.Where(id => !OceanScripShop.IsItemUnlocked(id)))
+            Log($"{OceanScripShop.Find(locked)?.Name ?? locked.ToString()} isn't unlocked at the scrip exchange yet, skipping");
+        var toBuy = wanted.Where(OceanScripShop.IsItemUnlocked).Select(id => (Id: id, Count: target - ItemCount(id))).Where(x => x.Count > 0).ToList();
         if (toBuy.Count == 0)
             return;
 
@@ -287,8 +294,14 @@ public sealed class OceanTripTask(OceanVoyage voyage, OceanTripSource source, Sy
 
     private async Task SpendScrips() {
         using var scope = BeginScope(nameof(SpendScrips));
+        if (!OceanScripShop.IsUnlocked) {
+            Warning($"Scrip exchange is locked behind {OceanScripShop.QuestName(OceanScripShop.UnlockQuest)}, not spending scrips");
+            return;
+        }
+        foreach (var locked in Cfg.ScripPurchases.Where(p => p.ItemId != 0 && !OceanScripShop.IsItemUnlocked(p.ItemId)))
+            Warning($"{OceanScripShop.Find(locked.ItemId)?.Name ?? locked.ItemId.ToString()} isn't unlocked at the scrip exchange yet, skipping");
         var owned = OwnedCounter();
-        var purchases = Cfg.ScripPurchases.Where(p => p.ItemId != 0 && (p.Keep <= 0 || owned(p.ItemId) < p.Keep)).ToList();
+        var purchases = Cfg.ScripPurchases.Where(p => p.ItemId != 0 && OceanScripShop.IsItemUnlocked(p.ItemId) && (p.Keep <= 0 || owned(p.ItemId) < p.Keep)).ToList();
         if (purchases.Count == 0)
             return;
 
@@ -742,15 +755,15 @@ public sealed class OceanTripTask(OceanVoyage voyage, OceanTripSource source, Sy
     private static IGameObject? FindObject(uint baseId)
         => IObjectTable.Get().Where(o => o.BaseId == baseId && o.IsTargetable).OrderBy(o => Vector3.DistanceSquared(o.Position, IObjectTable.Get().LocalPlayer?.Position ?? default)).FirstOrDefault();
 
-    private static OceanTripOrigin CaptureOrigin() {
-        var territory = IClientState.Get().TerritoryType;
-        var kind = TerritoryType.TryGetRow(territory, out var t) ? t.TerritoryIntendedUse.RowId switch {
+    private static OceanTripOrigin CaptureOrigin()
+        => new(CurrentOriginKind, IClientState.Get().TerritoryType, IObjectTable.Get().LocalPlayer?.Position ?? default, CurrentGearset);
+
+    public static OceanTripOriginKind CurrentOriginKind
+        => TerritoryType.TryGetRow(IClientState.Get().TerritoryType, out var t) ? t.TerritoryIntendedUse.RowId switch {
             2 => OceanTripOriginKind.Inn,
             13 or 14 => OceanTripOriginKind.Housing,
             _ => OceanTripOriginKind.Other,
         } : OceanTripOriginKind.Other;
-        return new OceanTripOrigin(kind, territory, IObjectTable.Get().LocalPlayer?.Position ?? default, CurrentGearset);
-    }
 
     private static unsafe int CurrentGearset {
         get {

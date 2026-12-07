@@ -3718,6 +3718,15 @@ namespace AutoHook.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Requires.
+        /// </summary>
+        internal static string OceanTrip_Requires {
+            get {
+                return ResourceManager.GetString("OceanTrip_Requires", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Trips require {0} enabled..
         /// </summary>
         internal static string OceanTrip_RequiresAutoOceanFish {
@@ -3732,6 +3741,15 @@ namespace AutoHook.Resources.Localization {
         internal static string OceanTrip_RequiresLifestream {
             get {
                 return ResourceManager.GetString("OceanTrip_RequiresLifestream", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Requires {0}.
+        /// </summary>
+        internal static string OceanTrip_RequiresQuest {
+            get {
+                return ResourceManager.GetString("OceanTrip_RequiresQuest", resourceCulture);
             }
         }
         

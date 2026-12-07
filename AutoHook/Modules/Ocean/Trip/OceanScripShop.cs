@@ -14,10 +14,19 @@ public static class OceanScripShop {
     private const string AddonName = "InclusionShop";
     private const string ConfirmAddonName = "ShopExchangeItemDialog";
 
-    public sealed record ScripItem(uint ItemId, string Name, uint Icon, uint CategoryRow, string Category, string SubCategory, uint Cost, uint CurrencySpecialId, uint ReceiveCount);
+    public sealed record ScripItem(uint ItemId, string Name, uint Icon, uint CategoryRow, string Category, string SubCategory, uint Cost, uint CurrencySpecialId, uint ReceiveCount, uint Quest);
 
     public static IReadOnlyList<ScripItem> Items => field ??= BuildCatalog();
     public static ScripItem? Find(uint itemId) => Items.FirstOrDefault(i => i.ItemId == itemId);
+
+    // Inscrutable Tastes
+    public static uint UnlockQuest => InclusionShop.TryGetRow(ShopId, out var shop) ? shop.UnlockQuest.RowId : 0;
+    public static bool IsUnlocked => QuestDone(UnlockQuest);
+    public static bool IsItemUnlocked(ScripItem item) => IsUnlocked && QuestDone(item.Quest);
+    public static bool IsItemUnlocked(uint itemId) => Find(itemId) is { } item && IsItemUnlocked(item);
+    public static string QuestName(uint quest) => Quest.TryGetRow(quest, out var row) ? row.Name.ToString() : $"#{quest}";
+
+    private static bool QuestDone(uint quest) => quest == 0 || QuestManager.IsQuestComplete(quest);
 
     public static IReadOnlyList<ScripItem> OceanBaits {
         get {
@@ -59,7 +68,8 @@ public static class OceanScripShop {
                         continue;
                     result.Add(new ScripItem(give.Item.RowId, give.Item.Value.Name.ToString(), give.Item.Value.Icon,
                         categoryRef.RowId, category.Name.ToString(), special.Name.ToString(),
-                        cost.CurrencyCost, cost.CostType == 3 ? cost.ItemCost.RowId : 0, Math.Max(give.ReceiveCount, 1)));
+                        cost.CurrencyCost, cost.CostType == 3 ? cost.ItemCost.RowId : 0, Math.Max(give.ReceiveCount, 1),
+                        entry.Quest.RowId != 0 ? entry.Quest.RowId : special.Quest.RowId));
                 }
             }
         }
