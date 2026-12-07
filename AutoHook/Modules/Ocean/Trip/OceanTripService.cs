@@ -42,7 +42,7 @@ public sealed class OceanTripService : IPluginService, IDisposable {
     public bool TryStart(OceanVoyage voyage, OceanTripSource source, System.Action? onFinished = null) {
         if (!CanStart(voyage, source, out var reason)) {
             // retrying every second won't make room, so automatic sources give up on this voyage
-            if (source is not (OceanTripSource.Manual or OceanTripSource.Alert) && (reason == UIStrings.OceanTrip_ReasonInventoryFull || reason == UIStrings.OceanTrip_ReasonInParty || OceanTripDependencies.Missing(source, OceanTripTask.CurrentOriginKind).Count > 0))
+            if (source is not (OceanTripSource.Manual or OceanTripSource.Alert) && (reason == UIStrings.OceanTrip_ReasonInventoryFull || reason == UIStrings.OceanTrip_ReasonInParty || reason == UIStrings.OceanTrip_NoFisherGearset || OceanTripDependencies.Missing(source, OceanTripTask.CurrentOriginKind).Count > 0))
                 _handled.Add(voyage);
             LastMessage = string.Format(UIStrings.OceanTrip_NotStarted, reason);
             IChatGui.Get().PrintError(ChatPrefix + LastMessage);
@@ -77,6 +77,8 @@ public sealed class OceanTripService : IPluginService, IDisposable {
             reason = UIStrings.OceanTrip_ReasonAutoOceanFishDisabled;
         else if (OceanTripDependencies.Missing(source, OceanTripTask.CurrentOriginKind) is { Count: > 0 } missing)
             reason = string.Format(UIStrings.OceanTrip_PluginNotLoaded, string.Join(", ", missing));
+        else if (OceanTripTask.FindFisherGearset() < 0)
+            reason = UIStrings.OceanTrip_NoFisherGearset;
         else if (Svc.Automation.Running)
             reason = string.Format(UIStrings.OceanTrip_ReasonAlreadyRunning, Svc.Automation.Name);
         else if (ICondition.Get()[ConditionFlag.BoundByDuty] && !OceanTripTask.InOceanFishing || InOtherDutyQueue || source != OceanTripSource.ArPostprocess && IsOccupied())
