@@ -48,10 +48,41 @@ public sealed class AutoOceanFish(uint zoneIndex) : TaskBase {
         var position = GetFishingPosition();
         var rotation = position.X > 0 ? 1.5f : -1.5f;
         await host.MoveToDirectly(position, () => Player.DistanceTo(position) < 0.25f || ShouldCancelMovement());
+        await PushToRailing(host);
         unsafe {
             IObjectTable.Get().LocalPlayer?.Character->SetRotation(rotation);
         }
         await AvoidStacking(host, rotation);
+    }
+
+    private static async Task PushToRailing(TaskBase host) {
+        using var scope = host.BeginScope(nameof(PushToRailing));
+        if (ShouldCancelMovement())
+            return;
+
+        var start = Player.Position;
+        await MoveUntilBlocked(host, start with { X = start.X + MathF.Sign(start.X) * 3f });
+    }
+
+    private static async Task MoveUntilBlocked(TaskBase host, Vector3 target) {
+        var startedAt = DateTime.Now;
+        var lastPos = Player.Position;
+        var lastProgressAt = startedAt;
+
+        await host.MoveToDirectly(target, () => {
+            if (ShouldCancelMovement() || Player.DistanceTo(target) < 0.1f)
+                return true;
+            var now = DateTime.Now;
+            if (now - startedAt > TimeSpan.FromSeconds(1.5)) // timeout after this regardless
+                return true;
+            var pos = Player.Position;
+            if (Vector3.Distance(pos, lastPos) > 0.02f) { // might need tweaking
+                lastPos = pos;
+                lastProgressAt = now;
+                return false;
+            }
+            return now - lastProgressAt > TimeSpan.FromMilliseconds(250); // stuck window
+        });
     }
 
     private const float MinFishingSpotDistance = 0.6f;
@@ -62,15 +93,18 @@ public sealed class AutoOceanFish(uint zoneIndex) : TaskBase {
             var blockers = IObjectTable.Get().OfType<IPlayerCharacter>().Where(x => x.EntityId != Player.Object?.GameObjectId).Where(x => Vector3.Distance(Player.Position, x.Position) < MinFishingSpotDistance).ToList();
             if (blockers.Count == 0) return;
 
+            // slide along the railing rather than away from it
             var centroid = blockers.Aggregate(Vector3.Zero, (sum, x) => sum + x.Position) / blockers.Count;
-            var away = Player.Position - centroid;
-            if (away.LengthSquared() < 0.01f) away = new Vector3(1, 0, 0);
+            var awayZ = Player.Position.Z - centroid.Z;
+            var dir = MathF.Abs(awayZ) < 0.05f ? (Rng.Next(2) == 0 ? -1f : 1f) : MathF.Sign(awayZ);
 
             var onLeft = Player.Position.X > 0;
-            var step = Player.Position + Vector3.Normalize(away) * NudgeStepDistance;
+            var step = Player.Position with { Z = Player.Position.Z + dir * NudgeStepDistance };
             ClampToValidFishingRegions(ref step, onLeft);
+            step.X = Player.Position.X; // keep our railing depth, only the Z clamp matters here
 
-            await host.MoveToDirectly(step, () => Player.DistanceTo(step) < 0.1f || ShouldCancelMovement());
+            await MoveUntilBlocked(host, step);
+            await PushToRailing(host);
             unsafe {
                 IObjectTable.Get().LocalPlayer?.Character->SetRotation(rotation);
             }
