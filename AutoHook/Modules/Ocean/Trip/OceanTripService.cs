@@ -92,6 +92,8 @@ public sealed class OceanTripService : IPluginService, IDisposable {
         return reason == "";
     }
 
+    private static bool ShouldFullAuto => Cfg.FullAuto && Configuration.C.AutoOceanFish && Configuration.C.PluginEnabled;
+
     public void Update() {
         if (!EzThrottler.Throttle("OceanTripService.Update", 1000))
             return;
@@ -100,7 +102,7 @@ public sealed class OceanTripService : IPluginService, IDisposable {
             return;
         }
         // wait quietly instead of spamming can't start, the Ocean tab shows what's missing
-        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
+        if (!ShouldFullAuto || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
             return;
 
         var now = Framework.GetServerTime();
@@ -299,7 +301,7 @@ public sealed class OceanTripService : IPluginService, IDisposable {
     #region AutoRetainer postprocess
 
     private void OnArCharacterAdditionalTask() {
-        if (!Cfg.FullAuto || !Configuration.C.PluginEnabled || !Cfg.SafePoints.HasFlag(OceanTripSafePoint.ArPostprocess) || !IsArCharacter || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
+        if (!ShouldFullAuto || !Cfg.SafePoints.HasFlag(OceanTripSafePoint.ArPostprocess) || !IsArCharacter || Svc.Automation.Running || OceanTripDependencies.FullAutoMissing.Count > 0)
             return;
 
         var now = Framework.GetServerTime();
