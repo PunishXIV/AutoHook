@@ -20,7 +20,7 @@ public sealed class ActionHintsResolver {
         }
 
         if (hints.PreferRest) {
-            var rest = new ActionRequest(IDs.Actions.Rest, ActionType.Action, UIStrings.Hook, ActionDelayMode.Delayed, DelayBeforeMs: hints.PreferRestDelayMs, UseRaw: hints.PreferRestDelayMs > 0);
+            var rest = new ActionRequest(IDs.Actions.Rest, ActionType.Action, UIStrings.Hook, ActionDelayMode.Delayed, DelayBeforeMs: hints.PreferRestDelayMs, UseRaw: hints.PreferRestDelayMs > 0, DecisionContext: hints.PreferRestContext);
             var detail = string.IsNullOrEmpty(hints.PreferRestDetail) ? "PreferRest" : hints.PreferRestDetail;
             ws.Decide(hints.PreferRestContext, false, "Rest", detail);
             return EnqueueWinner(rest, chain: null, afterExecute: null);

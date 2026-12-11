@@ -117,8 +117,12 @@ public sealed class BiteHookComponent(RodFishingModule module) : RodComponent(mo
             Ws.Decide(DecisionContext.Hook, currentHook.Enabled, currentHook.Enabled ? "Enabled on bite" : "Disabled on bite");
             Rod.FishingTimer.Stop();
 
-            if (Ws.Player.HasStatus(IDs.Status.Salvage) && Rod.GetAutoCastCfg().ChumAnimationCancel)
-                Rod.ExecuteImmediate(new ActionRequest(IDs.Actions.Salvage, ActionType.Action, "Salvage", UseRaw: true));
+            if (Ws.Player.HasStatus(IDs.Status.Salvage) && Rod.GetAutoCastCfg().ChumAnimationCancel) {
+                // queue ahead of the hook there's animlock. executor retries requests for the rest of the bite
+                var salvage = new ActionRequest(IDs.Actions.Salvage, ActionType.Action, "Salvage", ActionDelayMode.NoDelay, DecisionContext: DecisionContext.Hook);
+                if (!Rod.ExecuteImmediate(salvage))
+                    Rod.Enqueue(salvage, forceQueue: true);
+            }
 
             HookFish(Ws.Fishing.BiteInfo.TugType.ToBiteType(), currentHook);
         }

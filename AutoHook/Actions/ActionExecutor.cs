@@ -1,4 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
 namespace AutoHook.Actions;
@@ -67,6 +68,9 @@ public sealed class ActionExecutor : IPluginService, IDisposable {
 
             if (!ExecuteRequest(request)) {
                 if (!request.UseRaw && request.DelayMode == ActionDelayMode.Delayed && _ws.Player.BlockCasting)
+                    return;
+                // a bite can land inside another action's animation lock (eg a lure cast just before), keep retrying until the bite window closes
+                if (request.DecisionContext == DecisionContext.Hook && _ws.Fishing.FishingState == FishingState.Bite)
                     return;
                 _queue.Dequeue();
                 continue;
