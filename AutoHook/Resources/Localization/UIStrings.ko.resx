@@ -1766,10 +1766,10 @@
     <value>먼바다 낚시</value>
   </data>
   <data name="AnyLegendary" xml:space="preserve">
-    <value>아무 대형어종</value>
+    <value>모든 전설어</value>
   </data>
   <data name="AnyAchievement" xml:space="preserve">
-    <value>아무 업적</value>
+    <value>모든 업적</value>
   </data>
   <data name="FullAutoHelpText" xml:space="preserve">
     <value>먼바다 낚시 탭의 필터 조건과 일치하는 모든 항해에 자동으로 매칭을 넣습니다.</value>
@@ -1787,7 +1787,7 @@
     <value>정시 승선 (:00)</value>
   </data>
   <data name="OceanTrip_LeaveLate" xml:space="preserve">
-    <value>늦은 승선:</value>
+    <value>지연 승선:</value>
   </data>
   <data name="OceanTrip_OnlyBetween" xml:space="preserve">
     <value>{0} 를 현실시간 {1} 부터 {2} 까지만 사용</value>
@@ -1829,7 +1829,7 @@
     <value>판매</value>
   </data>
   <data name="OceanTrip_LegendaryHelp" xml:space="preserve">
-    <value>먼바다 전설어는 항상 보관되며, 항상 처분 대상에서 제외됩니다.</value>
+    <value>먼바다 전설어는 항상 보관되며, 항상 판매 대상에서 제외됩니다.</value>
   </data>
   <data name="OceanTrip_Then" xml:space="preserve">
     <value>추가 설정</value>
@@ -2030,7 +2030,7 @@
     <value>0 으로 설정시 비활성화</value>
   </data>
   <data name="OceanTrip_ScripBait" xml:space="preserve">
-    <value>미획득 물고기용 화폐 미끼를 각각 {0}개까지 구매</value>
+    <value>채집가 화폐 미끼를 각각 {0}개까지 구매</value>
   </data>
   <data name="OceanTrip_SpendScrips" xml:space="preserve">
     <value>화폐 사용</value>
