@@ -1849,6 +1849,9 @@
   <data name="OceanTrip_StepCommand" xml:space="preserve">
     <value>명령어</value>
   </data>
+  <data name="OceanTrip_StepStartAutoRetainerMulti" xml:space="preserve">
+    <value>AutoRetainer의 multi mode 실행</value>
+  </data>
   <data name="OceanTrip_RequiresLifestream" xml:space="preserve">
     <value>Lifestream 필요</value>
   </data>
@@ -1909,8 +1912,29 @@
   <data name="OceanTrip_ReasonMissedBoat" xml:space="preserve">
     <value>배를 놓쳤습니다</value>
   </data>
+  <data name="OceanTrip_StatusSwappingGearsets" xml:space="preserve">
+    <value>장비세트 변경중</value>
+  </data>
+  <data name="OceanTrip_StatusBuyingBait" xml:space="preserve">
+    <value>미끼 구매중</value>
+  </data>
+  <data name="OceanTrip_StatusWaitingToBoard" xml:space="preserve">
+    <value>어선을 기다리는 중</value>
+  </data>
+  <data name="OceanTrip_StatusRegistering" xml:space="preserve">
+    <value>먼바다 낚시 매칭 등록 중</value>
+  </data>
+  <data name="OceanTrip_StatusRegistered" xml:space="preserve">
+    <value>매칭 신청 완료, 매칭 대기 중</value>
+  </data>
   <data name="OceanTrip_StatusBoarding" xml:space="preserve">
     <value>승선</value>
+  </data>
+  <data name="OceanTrip_StatusWaitingToDepart" xml:space="preserve">
+    <value>출발 대기 중</value>
+  </data>
+  <data name="OceanTrip_StatusReturningToDock" xml:space="preserve">
+    <value>선착장으로 복귀 중</value>
   </data>
   <data name="OceanTrip_StatusDesynthing" xml:space="preserve">
     <value>물고기 분해중</value>
