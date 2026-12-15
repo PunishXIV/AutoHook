@@ -19,7 +19,7 @@ public static unsafe class OceanFishCleanup {
         .Where(id => id != 0)
         .Distinct()
         .SelectMany(id => FishingSpot.TryGetRow(id, out var spot) ? spot.Item.Select(i => i.RowId) : [])
-        .Where(id => id != 0)];
+        .Where(id => id != 0 && Item.TryGetRow(id, out var item) && item.ItemUICategory.RowId == 47)]; // fish only, no minions
 
     // never sold or desynthed
     public static HashSet<uint> Legendaries => field ??= [.. OceanGoalCatalog.Legendaries.Select(l => FishParameter.TryGetRow(l.FishParameterId, out var p) ? p.Item.RowId : 0).Where(id => id != 0)];
